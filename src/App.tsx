@@ -3,13 +3,15 @@ import TaskForm from "./components/TaskForm";
 import TaskList from "./components/TaskList";
 import FilterBar from "./components/FilterBar";
 import { useLocalStorage } from "./hooks/useLocalStorage";
+import { useToast } from "./context/ToastContext";
 import { Task, FilterType } from "./types/task";
 
 export default function App() {
   const [tasks, setTasks] = useLocalStorage<Task[]>("tasks", []);
   const [filter, setFilter] = useState<FilterType>("all");
+  const toast = useToast();
 
-  const handleAdd = (title: string) => {
+  const addTask = (title: string) => {
     const newTask: Task = {
       id: crypto.randomUUID(),
       title,
@@ -17,9 +19,10 @@ export default function App() {
       createdAt: Date.now(),
     };
     setTasks((prev) => [newTask, ...prev]);
+    toast("Task added", "success");
   };
 
-  const handleToggle = (id: string) => {
+  const toggleTask = (id: string) => {
     setTasks((prev) =>
       prev.map((task) =>
         task.id === id ? { ...task, completed: !task.completed } : task
@@ -27,8 +30,16 @@ export default function App() {
     );
   };
 
-  const handleDelete = (id: string) => {
+  const deleteTask = (id: string) => {
     setTasks((prev) => prev.filter((task) => task.id !== id));
+    toast("Task deleted", "info");
+  };
+
+  const updateTask = (id: string, title: string) => {
+    setTasks((prev) =>
+      prev.map((task) => (task.id === id ? { ...task, title } : task))
+    );
+    toast("Task updated", "success");
   };
 
   const filteredTasks = useMemo(() => {
@@ -54,12 +65,13 @@ export default function App() {
   return (
     <main style={styles.main}>
       <h1>Task Manager</h1>
-      <TaskForm onAdd={handleAdd} />
+      <TaskForm onAdd={addTask} />
       <FilterBar filter={filter} onFilterChange={setFilter} counts={counts} />
       <TaskList
         tasks={filteredTasks}
-        onToggle={handleToggle}
-        onDelete={handleDelete}
+        onToggle={toggleTask}
+        onDelete={deleteTask}
+        onUpdate={updateTask}
       />
     </main>
   );
@@ -73,3 +85,4 @@ const styles: Record<string, React.CSSProperties> = {
     textAlign: "center",
   },
 };
+
