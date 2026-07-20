@@ -1,3 +1,7 @@
+# Next.js
+.next/
+out/
+
 # Dependencies
 node_modules/
 
@@ -28,6 +32,3 @@ coverage/
 # Misc
 *.local
 
-# Next.js
-.next/
-out/
