@@ -3,7 +3,6 @@
 import { useRef, useEffect, useCallback } from "react";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 
-// ── Vertex shader: passes position & uv to fragment shader ──
 const VERT_SRC = `
   attribute vec2 a_position;
   varying vec2 v_uv;
@@ -14,9 +13,7 @@ const VERT_SRC = `
   }
 `;
 
-// ── Fragment shader source will be injected from public/shaders/aurora.frag ──
-// We keep it as a static string here as a fallback if the file fetch fails.
-const FRAG_FALLBACK = `
+const FRAG_SRC = `
 precision highp float;
 uniform float u_time;
 uniform vec2 u_resolution;
@@ -95,7 +92,6 @@ export default function ShaderHero({
   const mouseRef = useRef<{ x: number; y: number }>({ x: 0.5, y: 0.5 });
   const isVisibleRef = useRef(true);
 
-  // ── Build and compile the WebGL program ──
   const buildProgram = useCallback((gl: WebGLRenderingContext) => {
     const vs = gl.createShader(gl.VERTEX_SHADER);
     if (!vs) return null;
@@ -103,10 +99,9 @@ export default function ShaderHero({
     gl.compileShader(vs);
     if (!gl.getShaderParameter(vs, gl.COMPILE_STATUS)) return null;
 
-    const fragSource = FRAG_FALLBACK;
     const fs = gl.createShader(gl.FRAGMENT_SHADER);
     if (!fs) return null;
-    gl.shaderSource(fs, fragSource);
+    gl.shaderSource(fs, FRAG_SRC);
     gl.compileShader(fs);
     if (!gl.getShaderParameter(fs, gl.COMPILE_STATUS)) return null;
 
@@ -120,7 +115,6 @@ export default function ShaderHero({
     return prog;
   }, []);
 
-  // ── Resize canvas to fill container ──
   const resize = useCallback((gl: WebGLRenderingContext) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -136,7 +130,6 @@ export default function ShaderHero({
     gl.viewport(0, 0, width, height);
   }, []);
 
-  // ── Animation loop ──
   const animate = useCallback(() => {
     const canvas = canvasRef.current;
     const gl = contextRef.current;
@@ -144,7 +137,6 @@ export default function ShaderHero({
 
     if (!canvas || !gl || !program) return;
 
-    // Pause when tab is hidden
     if (!isVisibleRef.current) {
       rafRef.current = requestAnimationFrame(animate);
       return;
@@ -154,7 +146,6 @@ export default function ShaderHero({
 
     gl.useProgram(program);
 
-    // Set uniforms
     const timeLoc = gl.getUniformLocation(program, "u_time");
     const resLoc = gl.getUniformLocation(program, "u_resolution");
     const mouseLoc = gl.getUniformLocation(program, "u_mouse");
@@ -163,13 +154,11 @@ export default function ShaderHero({
     if (resLoc) gl.uniform2f(resLoc, canvas.width, canvas.height);
     if (mouseLoc) gl.uniform2f(mouseLoc, mouseRef.current.x, mouseRef.current.y);
 
-    // Draw a full-screen triangle strip (2 triangles = 1 rectangle)
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
     rafRef.current = requestAnimationFrame(animate);
   }, []);
 
-  // ── Initialise WebGL on mount ──
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -183,7 +172,6 @@ export default function ShaderHero({
 
     programRef.current = program;
 
-    // Set up a full-screen quad using a triangle strip
     const positions = new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]);
     const buffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
@@ -196,11 +184,9 @@ export default function ShaderHero({
     resize(gl);
     animate();
 
-    // ── Resize observer ──
     const observer = new ResizeObserver(() => resize(gl));
     observer.observe(canvas.parentElement || canvas);
 
-    // ── Mouse tracking ──
     function handleMouseMove(e: MouseEvent) {
       if (!canvas) return;
       const rect = canvas.getBoundingClientRect();
@@ -211,7 +197,6 @@ export default function ShaderHero({
     }
     window.addEventListener("mousemove", handleMouseMove);
 
-    // ── Visibility: pause when tab is hidden ──
     function handleVisibility() {
       isVisibleRef.current = document.visibilityState === "visible";
     }
@@ -225,7 +210,6 @@ export default function ShaderHero({
     };
   }, [buildProgram, resize, animate]);
 
-  // ── Reduced motion: show static gradient fallback ──
   if (reducedMotion) {
     return (
       <section
@@ -255,6 +239,7 @@ export default function ShaderHero({
             fontSize: "1rem",
             cursor: "pointer",
           }}
+          onClick={() => window.location.href = "https://github.com/Elly739/flyrank-capstone"}
         >
           {ctaLabel}
         </button>
@@ -304,6 +289,7 @@ export default function ShaderHero({
             cursor: "pointer",
             backdropFilter: "blur(4px)",
           }}
+          onClick={() => window.location.href = "https://github.com/Elly739/flyrank-capstone"}
         >
           {ctaLabel}
         </button>
